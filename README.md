@@ -1,106 +1,113 @@
-# Nome do projeto
+# Leitor de Ângulos da IMU
 
-Em duas ou três frases: o que este projeto faz, para quê e para quem. Exemplo: "Lê os dados de um sensor IMU YostLab
-3-Space pela USB e publica a orientação em um tópico ROS 2, para uso no controle do triciclo do Projeto EMA."
-
-![Troque por uma foto ou GIF do projeto funcionando, guardado em docs/midia/](docs/midia/exemplo.png)
-
-| | |
-|---|---|
-| **Contexto no LARA** | projeto, linha de pesquisa ou disciplina a que pertence |
-| **Responsável** | nome e contato de quem responde pelo repositório |
-| **Situação** | ativo · concluído · arquivado |
-| **Trabalho relacionado** | TCC, dissertação, tese ou artigo (link) |
-
-## Como começar
-
-| Passo | Para quê | Onde |
-|---|---|---|
-| 1. Ver funcionando | entender o que o projeto faz antes de instalar | [Demonstração](#demonstração) |
-| 2. Rodar | instalar e executar do zero | [Como instalar](#como-instalar) e [Como rodar](#como-rodar) |
-| 3. Modificar | saber onde mexer e como enviar a mudança | [Estrutura](#estrutura) e [Como contribuir](#como-contribuir) |
+Programa para leitura, visualização e registro de ângulos enviados por uma IMU através da porta serial. Utilizado na bancada de testes de reabilitação do LARA.
 
 ## Como instalar
 
-Do zero, em um computador limpo:
+1. Clone ou baixe este repositório.
+2. Certifique-se de que o Python esteja instalado.
+3. Instale as dependências executando:
 
 ```bash
-git clone <endereço do repositório, no botão verde Code>
-cd <nome do repositório>
-python -m venv .venv
-.venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-No Linux ou macOS, troque a ativação por `source .venv/bin/activate`.
+### Dependências
+
+- `pyserial>=3.5`
 
 ## Como rodar
 
+1. Conecte a IMU à porta USB do notebook.
+2. Identifique a porta serial utilizada pelo dispositivo.
+3. Execute o programa:
+
 ```bash
-python src/principal.py --config config/config.example.yaml
+python leitor.py
 ```
 
-O que deve aparecer: descreva a saída esperada.
+Por padrão, o programa utiliza a porta `/dev/ttyUSB0`, com velocidade de comunicação de **115200 baud**.
 
-## Demonstração
+Para especificar outra porta serial, informe-a como argumento:
 
-Mostre o projeto funcionando: é a prova para quem vai continuar o trabalho e o que faz o repositório servir de
-portfólio. Vale foto da montagem, GIF ou vídeo curto do robô, gráfico de resultado ou a saída real de um comando,
-com a data. Guarde as imagens em `docs/midia/` e vídeos longos no YouTube, com o link aqui.
+```bash
+python leitor.py PORTA_SERIAL
+```
 
-![Montagem do sensor no triciclo](docs/midia/exemplo.png)
+Exemplo:
 
-| O que | Resultado | Como reproduzir |
-|---|---|---|
-| ex.: erro da orientação parado por 10 min | ex.: deriva de 0,8° | `python src/principal.py --teste-deriva` |
+```bash
+python leitor.py /dev/ttyUSB1
+```
+
+### Funcionamento
+
+- O programa estabelece uma conexão serial com a IMU.
+- Lê os dados recebidos pela porta serial, uma linha por vez.
+- Converte os valores recebidos para números de ponto flutuante.
+- Ignora linhas vazias ou valores que não podem ser convertidos.
+- Exibe na tela o tempo decorrido desde o início da execução e o ângulo recebido.
+- Registra os dados válidos no arquivo `angulos.csv`.
+
+O tempo é calculado em segundos, com três casas decimais, a partir do início da execução do programa.
+
+O arquivo `angulos.csv` é criado ou atualizado no diretório de execução, com os dados adicionados ao final do arquivo.
 
 ## Estrutura
 
-| Pasta | O que tem |
+```text
+.
+├── leitor.py
+├── requirements.txt
+└── angulos.csv       # Gerado durante a execução
+```
+
+- **leitor.py:** código principal responsável pela comunicação serial, leitura, exibição e gravação dos ângulos.
+- **requirements.txt:** lista de dependências do projeto.
+- **angulos.csv:** arquivo utilizado para armazenar os dados coletados.
+
+### Formato dos dados
+
+O arquivo `angulos.csv` contém duas colunas, sem cabeçalho:
+
+| Coluna | Descrição |
 |---|---|
-| `src/` | código do projeto |
-| `tests/` | testes |
-| `config/` | arquivos de configuração (só exemplos sem valores reais) |
-| `docs/` | documentação extra e registros de decisão (`docs/adr/`) |
+| 1 | Tempo decorrido desde o início da execução (segundos) |
+| 2 | Ângulo recebido da IMU |
 
-## Hardware e interfaces
+Cada linha corresponde a uma leitura válida.
 
-Equipamentos, conexões, pinagem, portas e tópicos ROS que o projeto usa. Exemplo:
+Exemplo ilustrativo:
 
-| Item | Detalhe |
+```csv
+0.125,12.5
+0.248,13.2
+0.371,14.0
+```
+
+## Hardware
+
+O sistema é utilizado em uma bancada de testes de reabilitação do **LARA**.
+
+Hardware informado:
+
+- **IMU:** unidade de medição inercial responsável pelo envio dos valores de ângulo.
+- **Conexão:** USB.
+- **Computador:** notebook utilizado para executar o programa.
+
+### Configuração de comunicação
+
+| Parâmetro | Configuração |
 |---|---|
-| Sensor | IMU YostLab 3-Space, USB |
-| Porta | `COM3` no Windows, `/dev/ttyACM0` no Linux |
-| Tópico publicado | `/imu/orientacao` (`sensor_msgs/Imu`, 100 Hz) |
+| Interface | Serial via USB |
+| Velocidade | 115200 baud |
+| Timeout de leitura | 1 segundo |
+| Porta serial padrão | `/dev/ttyUSB0` |
+| Formato esperado | Um valor numérico por linha |
 
-## Ambiente testado
+### Informações adicionais
 
-Onde o projeto funcionou pela última vez. Atualize sempre que testar de novo: é o que permite rodar o projeto daqui
-a alguns anos, mesmo depois que essas versões perderem o suporte.
-
-| Item | Versão |
-|---|---|
-| Sistema operacional | Ubuntu 24.04 |
-| Python | 3.12 |
-| ROS | ROS 2 Jazzy (ou "não usa") |
-| Placa e firmware | ex.: ESP32 com PlatformIO `espressif32@6.9.0` (ou "não usa") |
-| Último teste | dd/mm/aaaa, por quem |
-
-Se o projeto usa uma versão sem suporte (ROS 1, Python 2), escreva **por quê**, por exemplo: "ROS 1 Noetic: o driver
-do sensor só existe para ROS 1". É permitido, mas precisa estar escrito. Veja o
-[`exemplo-ros1`](https://github.com/Lara-UnB-Staging/exemplo-ros1).
-
-## Como contribuir
-
-Siga o [guia de contribuição do LARA](https://github.com/lara-unb/.github/blob/main/CONTRIBUTING.md). Antes de
-juntar na `main`, confira o [checklist](https://github.com/lara-unb/.github/blob/main/CHECKLIST.md).
-
-## Como citar
-
-Use o botão **Cite this repository** (arquivo `CITATION.cff`). Para ter um DOI, ligue o repositório ao
-[Zenodo](https://docs.github.com/en/repositories/archiving-a-github-repository/referencing-and-citing-content): cada
-*release* vira uma versão arquivada e citável, que continua existindo mesmo se o repositório mudar de lugar.
-
-## Licença
-
-[MIT](LICENSE).
+- Modelo da IMU: YostLab 3-Space
+- Sistema operacional utilizado: Ubuntu 22.04
+- Formato e unidade dos ângulos enviados pela IMU: graus, um valor por linha
+- Configuração de comunicação serial da IMU: 115200 baud, 8N1
